@@ -1,23 +1,21 @@
 #!/usr/bin/env bash
 # YouTube Downloader - one-line installer for macOS.
 #
-#   curl -fsSL https://github.com/OWNER/REPO/releases/latest/download/install-mac.sh | bash
+#   curl -fsSL https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/install-mac.sh | bash
 #
 # Downloads the newest release for your Mac (Apple Silicon or Intel), checks its SHA-256,
-# installs it into Applications, and offers to install the helper tools (ffmpeg, deno, aria2)
+# installs it into Applications, and installs the helper tools (ffmpeg and deno)
 # with Homebrew. Because it downloads with curl, macOS does not flag the app as "from the internet",
 # so there is no Gatekeeper warning.
 set -euo pipefail
 
-# The release workflow replaces OWNER/REPO below with the real repository.
-REPO="OWNER/REPO"
+REPO="pablosol2389-art/youtube-downloader"
 APP_NAME="YouTube Downloader.app"
 
 say()  { printf '\033[1m%s\033[0m\n' "$*"; }
 fail() { printf '\033[31mError:\033[0m %s\n' "$*" >&2; exit 1; }
 
 [ "$(uname -s)" = "Darwin" ] || fail "This installer is for macOS only."
-case "$REPO" in OWNER/*) fail "This copy of the script hasn't been linked to a repository. Download install-mac.sh from the project's Releases page instead." ;; esac
 
 case "$(uname -m)" in
   arm64)  ARCH="arm64" ;;
@@ -59,7 +57,7 @@ xattr -dr com.apple.quarantine "$DEST/$APP_NAME" 2>/dev/null || true
 # Helper tools (Homebrew is the usual way to get them on a Mac).
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 MISSING=""
-for tool in ffmpeg deno aria2c; do
+for tool in ffmpeg deno; do
   command -v "$tool" >/dev/null 2>&1 || MISSING="$MISSING $tool"
 done
 MISSING="${MISSING# }"
@@ -67,15 +65,13 @@ MISSING="${MISSING# }"
 if [ -n "$MISSING" ]; then
   if command -v brew >/dev/null 2>&1; then
     say "Installing helper tools with Homebrew: $MISSING"
-    FORMULAE="$(printf '%s' "$MISSING" | sed 's/aria2c/aria2/')"
     # shellcheck disable=SC2086  # word splitting is intended
-    HOMEBREW_NO_AUTO_UPDATE=1 brew install $FORMULAE || echo "Some helper tools couldn't be installed. You can retry from inside the app (\"Install missing components\")."
+    HOMEBREW_NO_AUTO_UPDATE=1 brew install $MISSING || echo "Some helper tools couldn't be installed. You can retry with: brew install ffmpeg deno"
   else
     echo
     say "Almost done - one more step:"
-    echo "  The app needs ffmpeg and deno (aria2 is optional but makes downloads faster)."
-    echo "  Install Homebrew from https://brew.sh, then run:  brew install ffmpeg deno aria2"
-    echo "  (or click \"Install missing components\" inside the app afterwards)."
+    echo "  The app needs ffmpeg and deno."
+    echo "  Install Homebrew from https://brew.sh, then run:  brew install ffmpeg deno"
   fi
 fi
 

@@ -3,7 +3,7 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 
 echo ============================================================
-echo  YouTube Downloader - local Windows build
+echo  YouTube Downloader - Windows installer build
 echo ============================================================
 echo.
 
@@ -31,40 +31,6 @@ echo === Installing build tools (PyInstaller + yt-dlp) ===
 %PY% -m pip install -U pyinstaller "yt-dlp[default]"
 if errorlevel 1 goto fail
 
-rem ---------- 3. ffmpeg + Deno + aria2 (needed when you USE the app, not to build it) ----------
-echo.
-echo === Checking ffmpeg, Deno and aria2 ===
-%PY% "%~dp0ytdl.py" --check
-set /a RC=%errorlevel%
-if %RC%==0 goto build
-
-set /a "NEED_FFMPEG=RC & 1"
-set /a "NEED_DENO=(RC & 2) >> 1"
-set /a "NEED_ARIA=(RC & 4) >> 2"
-if %NEED_FFMPEG%==1 (
-    echo ffmpeg not found - installing it...
-    call :install Gyan.FFmpeg
-)
-if %NEED_DENO%==1 (
-    echo Deno not found - installing it...
-    call :install DenoLand.Deno
-)
-if %NEED_ARIA%==1 (
-    echo aria2 not found - installing it for faster downloads...
-    call :install aria2.aria2
-)
-call :refreshpath
-echo.
-echo Re-checking:
-%PY% "%~dp0ytdl.py" --check
-set /a RC=%errorlevel%
-set /a "STILL=RC & 3"
-if not %STILL%==0 (
-    echo.
-    echo NOTE: ffmpeg or Deno is still marked NOT FOUND. The exe will still be built,
-    echo but it will ask you to install that tool when you try to download.
-)
-
 :build
 echo.
 echo === Building YouTubeDownloader.exe (takes a minute or two) ===
@@ -72,8 +38,30 @@ echo === Building YouTubeDownloader.exe (takes a minute or two) ===
 if errorlevel 1 goto fail
 
 echo.
+echo === Building the Windows installer ===
+set "ISCC="
+for /f "delims=" %%I in ('where ISCC.exe 2^>nul') do if not defined ISCC set "ISCC=%%I"
+if not defined ISCC (
+    echo Inno Setup not found - trying to install it with winget...
+    call :install JRSoftware.InnoSetup
+    call :refreshpath
+    for /f "delims=" %%I in ('where ISCC.exe 2^>nul') do if not defined ISCC set "ISCC=%%I"
+)
+if not defined ISCC if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
+if not defined ISCC if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
+if not defined ISCC goto fail_inno
+
+"%ISCC%" /DAppVersion=0.0.0 installer\installer.iss
+if errorlevel 1 goto fail
+if not exist release mkdir release
+copy /y "dist\YouTubeDownloader.exe" "release\YouTubeDownloader-Windows-portable.exe" >nul
+if errorlevel 1 goto fail
+%PY% -c "import hashlib,pathlib; p=pathlib.Path('release/YouTubeDownloader-Setup.exe'); p.with_name(p.name+'.sha256').write_text(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n', encoding='ascii')"
+if errorlevel 1 goto fail
+
+echo.
 echo ============================================================
-echo  Done!  Your app:  %~dp0dist\YouTubeDownloader.exe
+echo  Done! Installer and portable app are in %~dp0release\
 echo ============================================================
 pause
 exit /b 0
@@ -131,6 +119,13 @@ echo.
 echo Your Python has no tkinter (needed for the app's window).
 echo Reinstall Python from https://www.python.org/downloads/ and make sure
 echo "tcl/tk and IDLE" is ticked in the optional features, then run this again.
+pause
+exit /b 1
+
+:fail_inno
+echo.
+echo Inno Setup could not be installed automatically.
+echo Install it from https://jrsoftware.org/isinfo.php, then run this again.
 pause
 exit /b 1
 
