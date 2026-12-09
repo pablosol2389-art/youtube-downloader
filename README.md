@@ -21,8 +21,6 @@ A simple desktop app for Windows and macOS, powered by [yt-dlp](https://github.c
 | **Mac - Apple Silicon** (M1, M2, M3, M4…) | [**Download .dmg**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-macOS-arm64.dmg) |
 | **Mac - Intel** | [**Download .dmg**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-macOS-intel.dmg) |
 
-> Installers will be available here after the first release is published.
-
 > **Which Mac do I have?** Open the Apple menu and choose **About This Mac**. If the *Chip* line says **Apple M…**, choose *Apple Silicon*. If it says **Intel**, choose *Intel*.
 
 ### Easy Mac install
