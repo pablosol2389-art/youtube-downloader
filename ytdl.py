@@ -23,6 +23,9 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+APP_VERSION = "0.0.0"
+GITHUB_REPO = "pablosol2389-art/youtube-downloader"
+
 try:
     import yt_dlp
 except ImportError:
@@ -348,9 +351,9 @@ class App:
         self.root.after(100, self._poll)
 
         if not ffmpeg_available():
-            self.status.set("⚠ ffmpeg not found — it's required. Click Download for install instructions.")
+            self.status.set("FFmpeg not found. Click Download for installation instructions.")
         elif not deno_available():
-            self.status.set("⚠ Deno not found — YouTube may fail without it. Click Download for details.")
+            self.status.set("Deno not found. Click Download for installation instructions.")
 
     # ---- layout ----------------------------------------------------------- #
 
