@@ -1,0 +1,106 @@
+name: Build and publish installers
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Build Windows installers
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Stamp release metadata
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          python scripts/stamp_version.py $version pablosol2389-art/youtube-downloader
+      - name: Install build dependencies
+        run: python -m pip install --upgrade pip pyinstaller "yt-dlp[default]"
+      - name: Build portable executable
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name YouTubeDownloader --collect-all yt_dlp --collect-all yt_dlp_ejs ytdl.py
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Build installer and checksums
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          & $iscc "/DAppVersion=$version" "installer/installer.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Copy-Item "release/YouTubeDownloader-Setup.exe" "release-assets/"
+          Copy-Item "dist/YouTubeDownloader.exe" "release-assets/YouTubeDownloader-Windows-portable.exe"
+          Get-ChildItem "release-assets/YouTubeDownloader-Setup.exe","release-assets/YouTubeDownloader-Windows-portable.exe" | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)" | Set-Content "$($_.FullName).sha256" -Encoding ascii
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-assets
+          path: release-assets/*
+          if-no-files-found: error
+
+  macos:
+    name: Build macOS ${{ matrix.arch }} installer
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: intel
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Stamp release metadata
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python scripts/stamp_version.py "$version" pablosol2389-art/youtube-downloader
+      - name: Install build dependencies
+        run: python -m pip install --upgrade pip pyinstaller "yt-dlp[default]"
+      - name: Build app, DMG, and ZIP
+        run: |
+          set -euo pipefail
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name YouTubeDownloader --collect-all yt_dlp --collect-all yt_dlp_ejs ytdl.py
+          mkdir -p release-assets
+          app="dist/YouTubeDownloader.app"
+          test -d "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.zip"
+          hdiutil create -volname "YouTube Downloader" -srcfolder "$app" -ov -format UDZO "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.dmg"
+          shasum -a 256 "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.zip" > "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}-assets
+          path: release-assets/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*-assets"
+          path: release-assets
+          merge-multiple: true
+      - run: cp install-mac.sh release-assets/
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
