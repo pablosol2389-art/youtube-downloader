@@ -6,7 +6,7 @@
 A simple desktop app for Windows and macOS, powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp), with easy installers.
 
 [![Latest release](https://img.shields.io/github/v/release/pablosol2389-art/youtube-downloader?label=latest&color=2ea44f)](https://github.com/pablosol2389-art/youtube-downloader/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/pablosol2389-art/youtube-downloader/total?color=blue)](https://github.com/pablosol2389-art/youtube-downloader/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/pablosol2389-art/youtube-downloader/latest/total.svg?color=blue)](https://github.com/pablosol2389-art/youtube-downloader/releases/latest)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-lightgrey)
 
 </div>
