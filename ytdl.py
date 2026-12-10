@@ -29,6 +29,12 @@ GITHUB_REPO = "pablosol2389-art/youtube-downloader"
 try:
     import yt_dlp
 except ImportError:
+    if "--check" in sys.argv:
+        ff, fp, dn = shutil.which("ffmpeg"), shutil.which("ffprobe"), shutil.which("deno")
+        print(f"  ffmpeg : {ff or 'NOT FOUND'}")
+        print(f"  ffprobe: {fp or 'NOT FOUND'}")
+        print(f"  deno   : {dn or 'NOT FOUND'}")
+        sys.exit((0 if (ff and fp) else 1) | (0 if dn else 2))
     _root = tk.Tk()
     _root.withdraw()
     messagebox.showerror(
@@ -94,27 +100,35 @@ def _app_dirs():
 
 
 def _known_tool_dirs():
-    """Common Windows install spots for ffmpeg/deno that are often missing from PATH."""
-    if sys.platform != "win32":
-        return []
-    env = os.environ.get
-    local = Path(env("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
-    program_data = Path(env("ProgramData", r"C:\ProgramData"))
-    program_files = Path(env("ProgramFiles", r"C:\Program Files"))
-    dirs = [
-        local / "Microsoft" / "WinGet" / "Links",
-        Path.home() / ".deno" / "bin",
-        Path.home() / "scoop" / "shims",
-        program_data / "scoop" / "shims",
-        program_data / "chocolatey" / "bin",
-        Path(r"C:\ffmpeg\bin"),
-        program_files / "ffmpeg" / "bin",
-        program_files / "deno",
-    ]
-    packages = local / "Microsoft" / "WinGet" / "Packages"
-    if packages.is_dir():
-        for pattern in ("*", "*/bin", "*/*/bin"):
-            dirs.extend(packages.glob(pattern))
+    """Common install spots for ffmpeg/deno that are often missing from PATH."""
+    dirs = []
+    if sys.platform == "win32":
+        env = os.environ.get
+        local = Path(env("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+        program_data = Path(env("ProgramData", r"C:\ProgramData"))
+        program_files = Path(env("ProgramFiles", r"C:\Program Files"))
+        dirs = [
+            local / "Microsoft" / "WinGet" / "Links",
+            Path.home() / ".deno" / "bin",
+            Path.home() / "scoop" / "shims",
+            program_data / "scoop" / "shims",
+            program_data / "chocolatey" / "bin",
+            Path(r"C:\ffmpeg\bin"),
+            program_files / "ffmpeg" / "bin",
+            program_files / "deno",
+        ]
+        packages = local / "Microsoft" / "WinGet" / "Packages"
+        if packages.is_dir():
+            for pattern in ("*", "*/bin", "*/*/bin"):
+                dirs.extend(packages.glob(pattern))
+    elif sys.platform.startswith("linux"):
+        dirs = [
+            Path.home() / ".deno" / "bin",
+            Path.home() / ".local" / "bin",
+            Path("/var/lib/flatpak/exports/bin"),
+            Path.home() / ".local" / "share" / "flatpak" / "exports" / "bin",
+            Path("/snap/bin"),
+        ]
     return [str(d) for d in dirs if d.is_dir()]
 
 
@@ -139,7 +153,13 @@ def deno_help_text():
     elif sys.platform == "darwin":
         how = "    curl -fsSL https://deno.land/install.sh | sh"
     else:
-        how = "    curl -fsSL https://deno.land/install.sh | sh"
+        how = (
+            "    curl -fsSL https://deno.land/install.sh | sh\n\n"
+            "    Debian/Ubuntu: sudo apt install deno (if available)\n"
+            "    Fedora/RHEL: sudo dnf install deno (if available)\n"
+            "    Arch: sudo pacman -S deno\n"
+            "    openSUSE: sudo zypper install deno"
+        )
     return (
         "Deno (a small JavaScript runtime) wasn't found. YouTube now requires one, "
         "and without it downloads may fail or be missing formats.\n\n"
@@ -160,7 +180,12 @@ def ffmpeg_help_text():
     elif sys.platform == "darwin":
         how = "    download a macOS build from https://ffmpeg.org/download.html"
     else:
-        how = "    sudo apt install ffmpeg"
+        how = (
+            "    Debian/Ubuntu: sudo apt install ffmpeg\n"
+            "    Fedora/RHEL: sudo dnf install ffmpeg\n"
+            "    Arch: sudo pacman -S ffmpeg\n"
+            "    openSUSE: sudo zypper install ffmpeg"
+        )
     return (
         "ffmpeg isn't installed (or isn't on your PATH). It's needed to convert "
         "to MP3 and to merge video + audio into an MP4.\n\n"

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=YouTube Downloader
+Comment=Download YouTube videos and playlists
+Exec=YouTubeDownloader
+Icon=youtube-downloader
+Terminal=false
+Categories=AudioVideo;Network;
+StartupNotify=true

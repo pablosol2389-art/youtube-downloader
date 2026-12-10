@@ -6,3 +6,4 @@ build/
 dist/
 release/
 release-assets/
+*.spec

@@ -92,9 +92,53 @@ jobs:
           path: release-assets/*
           if-no-files-found: error
 
+  linux:
+    name: Build Linux ${{ matrix.arch }} packages
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Stamp release metadata
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python scripts/stamp_version.py "$version" pablosol2389-art/youtube-downloader
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev ruby ruby-dev rubygems build-essential rpm
+          sudo gem install --no-document fpm
+          sudo apt-get install -y python3-tk
+      - name: Install appimagetool
+        env:
+          APPIMAGE_ARCH: ${{ matrix.arch }}
+        run: |
+          curl -fL "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-$APPIMAGE_ARCH.AppImage" -o appimagetool
+          chmod +x appimagetool
+      - name: Build Linux packages
+        env:
+          APPIMAGETOOL: ${{ github.workspace }}/appimagetool
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          bash build_linux.sh "$version" pablosol2389-art/youtube-downloader
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}-assets
+          path: release-assets/*
+          if-no-files-found: error
+
   publish:
     name: Publish GitHub release
-    needs: [windows, macos]
+    needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -106,6 +150,7 @@ jobs:
           path: release-assets
           merge-multiple: true
       - run: cp install-mac.sh release-assets/
+      - run: cp install-linux.sh release-assets/
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

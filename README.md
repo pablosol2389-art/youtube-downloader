@@ -3,11 +3,11 @@
 # YouTube Downloader
 
 **Paste a link. Pick MP3 or MP4. Done.**
-A simple desktop app for Windows and macOS, powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp), with easy installers.
+A simple desktop app for Windows, macOS, and Linux, powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp), with easy installers.
 
 [![Latest release](https://img.shields.io/github/v/release/pablosol2389-art/youtube-downloader?label=latest&color=2ea44f)](https://github.com/pablosol2389-art/youtube-downloader/releases/latest)
 [![Latest release downloads](https://img.shields.io/github/downloads/pablosol2389-art/youtube-downloader/latest/total.svg?color=blue)](https://github.com/pablosol2389-art/youtube-downloader/releases/latest)
-![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-lightgrey)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 </div>
 
@@ -20,6 +20,8 @@ A simple desktop app for Windows and macOS, powered by [yt-dlp](https://github.c
 | **Windows 10 / 11** | [**Installer (.exe)**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Setup.exe) · [Portable .exe](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Windows-portable.exe) |
 | **Mac - Apple Silicon** (M1, M2, M3, M4…) | [**Download .dmg**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-macOS-arm64.dmg) |
 | **Mac - Intel** | [**Download .dmg**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-macOS-intel.dmg) |
+| **Linux - 64-bit Intel/AMD** | [**AppImage**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-x86_64.AppImage) · [.deb](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-x86_64.deb) · [.rpm](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-x86_64.rpm) · [.tar.xz](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-x86_64.tar.xz) |
+| **Linux - ARM64** | [**AppImage**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-aarch64.AppImage) · [.deb](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-aarch64.deb) · [.rpm](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-aarch64.rpm) · [.tar.xz](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-aarch64.tar.xz) |
 
 > **Which Mac do I have?** Open the Apple menu and choose **About This Mac**. If the *Chip* line says **Apple M…**, choose *Apple Silicon*. If it says **Intel**, choose *Intel*.
 
@@ -32,6 +34,16 @@ curl -fsSL https://github.com/pablosol2389-art/youtube-downloader/releases/lates
 ```
 
 The installer selects the version for your Mac, verifies the download checksum, and installs the app into *Applications*. The official Mac app includes FFmpeg, ffprobe, and Deno, so Homebrew and separate helper-tool installs are not required.
+
+### Easy Linux AppImage install
+
+Open a terminal and paste:
+
+```bash
+curl -fsSL https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/install-linux.sh | bash
+```
+
+The installer detects 64-bit Intel/AMD or ARM64 Linux, downloads the matching checksum-verified AppImage, and installs it under `~/.local/bin`.
 
 <details>
 <summary><b>First launch: "Windows protected your PC" / "can't be opened" warnings</b></summary>
@@ -61,12 +73,30 @@ The app is open source but is not signed with a paid code-signing certificate, s
 
 The official Mac app includes FFmpeg and Deno. The Windows installer offers to install missing tools with WinGet. If you run from source or use a custom build, install the tools manually:
 
-| Helper | Why | Windows | Mac |
-| --- | --- | --- | --- |
-| **ffmpeg** | Converts to MP3 and merges video + audio | `winget install Gyan.FFmpeg` | `brew install ffmpeg` |
-| **Deno** | YouTube now requires a JavaScript runtime | `winget install DenoLand.Deno` | `brew install deno` |
+| Helper | Why | Windows | Mac | Linux |
+| --- | --- | --- | --- | --- |
+| **ffmpeg** | Converts to MP3 and merges video + audio | `winget install Gyan.FFmpeg` | `brew install ffmpeg` | `sudo apt install ffmpeg` / `sudo dnf install ffmpeg` / `sudo pacman -S ffmpeg` |
+| **Deno** | YouTube now requires a JavaScript runtime | `winget install DenoLand.Deno` | `brew install deno` | `curl -fsSL https://deno.land/install.sh \| sh` |
 
 The app bundles FFmpeg 8.1.2 with LAME 3.100 and Deno 2.9.9. Their license texts and source links are included in the Mac app under `Contents/Resources/ThirdPartyLicenses`.
+
+Linux source installs should use a virtual environment:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -U "yt-dlp[default]"
+python ytdl.py
+```
+
+Linux AppImages may need executable permission and FUSE support:
+
+```bash
+chmod +x YouTubeDownloader-Linux-x86_64.AppImage
+./YouTubeDownloader-Linux-x86_64.AppImage
+```
+
+If FUSE is unavailable, extract the AppImage with `--appimage-extract` and run `squashfs-root/AppRun`.
 
 ## Updates
 
