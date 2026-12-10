@@ -59,6 +59,8 @@ tar -xzf "$LAME_ARCHIVE" -C "$WORK"
 
 (
   cd "$WORK/lame-$LAME_VERSION"
+  sed '/^lame_init_old$/d' include/libmp3lame.sym > include/libmp3lame.sym.tmp
+  mv include/libmp3lame.sym.tmp include/libmp3lame.sym
   CFLAGS="-O2 -mmacosx-version-min=12.0" \
     LDFLAGS="-mmacosx-version-min=12.0" \
     ./configure --prefix="$PREFIX" --disable-debug --disable-frontend \
