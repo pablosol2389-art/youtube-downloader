@@ -31,7 +31,7 @@ Open **Terminal** and paste:
 curl -fsSL https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/install-mac.sh | bash
 ```
 
-The installer selects the version for your Mac, verifies the download checksum, installs the app into *Applications*, and installs FFmpeg and Deno with Homebrew when available. If Homebrew is not installed, it prints instructions.
+The installer selects the version for your Mac, verifies the download checksum, and installs the app into *Applications*. The official Mac app includes FFmpeg, ffprobe, and Deno, so Homebrew and separate helper-tool installs are not required.
 
 <details>
 <summary><b>First launch: "Windows protected your PC" / "can't be opened" warnings</b></summary>
@@ -59,14 +59,14 @@ The app is open source but is not signed with a paid code-signing certificate, s
 3. Choose **MP4** or **MP3**, then the quality.
 4. Click **Download**. When it finishes, click **Open folder**.
 
-The app requires FFmpeg and Deno. The Windows installer offers to install missing tools with WinGet. The Mac Terminal installer uses Homebrew if it is available. If the automatic setup is unavailable, install them manually:
+The official Mac app includes FFmpeg and Deno. The Windows installer offers to install missing tools with WinGet. If you run from source or use a custom build, install the tools manually:
 
 | Helper | Why | Windows | Mac |
 | --- | --- | --- | --- |
 | **ffmpeg** | Converts to MP3 and merges video + audio | `winget install Gyan.FFmpeg` | `brew install ffmpeg` |
 | **Deno** | YouTube now requires a JavaScript runtime | `winget install DenoLand.Deno` | `brew install deno` |
 
-The Mac Terminal installer needs [Homebrew](https://brew.sh) to install dependencies automatically.
+The app bundles FFmpeg 8.1.2 with LAME 3.100 and Deno 2.9.9. Their license texts and source links are included in the Mac app under `Contents/Resources/ThirdPartyLicenses`.
 
 ## Updates
 

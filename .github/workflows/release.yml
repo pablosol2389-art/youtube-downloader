@@ -77,6 +77,12 @@ jobs:
           mkdir -p release-assets
           app="dist/YouTubeDownloader.app"
           test -d "$app"
+          tools="$RUNNER_TEMP/mac-tools"
+          bash scripts/build_macos_tools.sh "${{ matrix.arch }}" "$tools"
+          cp "$tools/ffmpeg" "$tools/ffprobe" "$tools/deno" "$app/Contents/MacOS/"
+          cp "$tools"/libmp3lame*.dylib "$app/Contents/MacOS/"
+          mkdir -p "$app/Contents/Resources/ThirdPartyLicenses"
+          cp "$tools"/licenses/* "$app/Contents/Resources/ThirdPartyLicenses/"
           ditto -c -k --sequesterRsrc --keepParent "$app" "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.zip"
           hdiutil create -volname "YouTube Downloader" -srcfolder "$app" -ov -format UDZO "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.dmg"
           shasum -a 256 "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.zip" > "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.zip.sha256"
