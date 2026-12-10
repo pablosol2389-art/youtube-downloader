@@ -57,6 +57,8 @@ download_verified \
   "$LAME_ARCHIVE" "$LAME_SHA256"
 tar -xzf "$LAME_ARCHIVE" -C "$WORK"
 
+sed -i '' '/^lame_init_old$/d' "$WORK/lame-$LAME_VERSION/include/libmp3lame.sym"
+
 (
   cd "$WORK/lame-$LAME_VERSION"
   CFLAGS="-O2 -mmacosx-version-min=12.0" \
