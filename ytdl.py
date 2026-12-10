@@ -137,7 +137,7 @@ def deno_help_text():
     if sys.platform == "win32":
         how = "    winget install DenoLand.Deno"
     elif sys.platform == "darwin":
-        how = "    brew install deno"
+        how = "    curl -fsSL https://deno.land/install.sh | sh"
     else:
         how = "    curl -fsSL https://deno.land/install.sh | sh"
     return (
@@ -158,7 +158,7 @@ def ffmpeg_help_text():
     if sys.platform == "win32":
         how = "    winget install Gyan.FFmpeg"
     elif sys.platform == "darwin":
-        how = "    brew install ffmpeg"
+        how = "    download a macOS build from https://ffmpeg.org/download.html"
     else:
         how = "    sudo apt install ffmpeg"
     return (
