@@ -3,7 +3,7 @@
 #
 #   curl -fsSL https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/install-mac.sh | bash
 #
-# Downloads the newest release for your Mac (Apple Silicon or Intel), checks its SHA-256,
+# Downloads the newest Apple Silicon release or the legacy Intel release, checks its SHA-256,
 # and installs the app with FFmpeg and Deno already included. Because it downloads with curl,
 # macOS does not flag the app as "from the internet", so there is no Gatekeeper warning.
 set -euo pipefail
@@ -17,8 +17,15 @@ fail() { printf '\033[31mError:\033[0m %s\n' "$*" >&2; exit 1; }
 [ "$(uname -s)" = "Darwin" ] || fail "This installer is for macOS only."
 
 case "$(uname -m)" in
-  arm64)  ARCH="arm64" ;;
-  x86_64) ARCH="intel" ;;
+  arm64)
+    ARCH="arm64"
+    BASE="https://github.com/$REPO/releases/latest/download"
+    ;;
+  x86_64)
+    ARCH="intel"
+    BASE="https://github.com/$REPO/releases/download/v1.0.0"
+    say "Intel Macs are limited to the legacy v1.0.0 release."
+    ;;
   *)      fail "Unsupported processor: $(uname -m)" ;;
 esac
 
@@ -29,7 +36,6 @@ if [ ! -w "$DEST" ]; then
   mkdir -p "$DEST"
 fi
 
-BASE="https://github.com/$REPO/releases/latest/download"
 ZIP="YouTubeDownloader-macOS-$ARCH.zip"
 
 TMP="$(mktemp -d)"

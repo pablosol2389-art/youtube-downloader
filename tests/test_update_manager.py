@@ -92,13 +92,15 @@ class AssetSelectionTests(unittest.TestCase):
         self.assertEqual(info.asset_name, "YouTubeDownloader-Linux-x86_64.AppImage")
         self.assertEqual(info.checksum_url, "https://github.com/example/SHA256SUMS")
 
-    @patch("update_manager.detect_install_type", return_value=("linux_appimage", "x86_64"))
+    @patch("update_manager.detect_install_type", return_value=("macos_zip", "intel"))
     @patch("update_manager._request", return_value=json.dumps({"tag_name": "v2.0.0", "assets": []}).encode())
-    def test_release_without_platform_asset_falls_back_to_release_page(self, _request, _detect):
+    def test_legacy_intel_build_without_new_release_asset_falls_back_to_release_page(
+        self, _request, _detect
+    ):
         info = update_manager.check_for_update("1.0.0", "example/project")
 
         self.assertTrue(info.manual)
-        self.assertEqual(info.install_type, "linux_appimage")
+        self.assertEqual(info.install_type, "macos_zip")
         self.assertEqual(info.release_url, "https://github.com/example/project/releases/latest")
 
     def test_download_is_accepted_only_when_checksum_matches(self):

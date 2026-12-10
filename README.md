@@ -19,11 +19,11 @@ A simple desktop app for Windows, macOS, and Linux, powered by [yt-dlp](https://
 | --- | --- |
 | **Windows 10 / 11** | [**Installer (.exe)**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Setup.exe) · [Portable .exe](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Windows-portable.exe) |
 | **Mac - Apple Silicon** (M1, M2, M3, M4…) | [**Download .dmg**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-macOS-arm64.dmg) |
-| **Mac - Intel** | [**Download .dmg**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-macOS-intel.dmg) |
+| **Mac - Intel (legacy)** | [**Download v1.0.0 .dmg**](https://github.com/pablosol2389-art/youtube-downloader/releases/download/v1.0.0/YouTubeDownloader-macOS-intel.dmg) |
 | **Linux - 64-bit Intel/AMD** | [**AppImage**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-x86_64.AppImage) · [.deb](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-x86_64.deb) · [.rpm](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-x86_64.rpm) · [.tar.xz](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-x86_64.tar.xz) |
 | **Linux - ARM64** | [**AppImage**](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-aarch64.AppImage) · [.deb](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-aarch64.deb) · [.rpm](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-aarch64.rpm) · [.tar.xz](https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/YouTubeDownloader-Linux-aarch64.tar.xz) |
 
-> **Which Mac do I have?** Open the Apple menu and choose **About This Mac**. If the *Chip* line says **Apple M…**, choose *Apple Silicon*. If it says **Intel**, choose *Intel*.
+> **Which Mac do I have?** Open the Apple menu and choose **About This Mac**. If the *Chip* line says **Apple M…**, choose *Apple Silicon*. Intel Macs can use the legacy v1.0.0 release; newer releases are Apple Silicon only.
 
 ### Easy Mac install
 
@@ -33,7 +33,7 @@ Open **Terminal** and paste:
 curl -fsSL https://github.com/pablosol2389-art/youtube-downloader/releases/latest/download/install-mac.sh | bash
 ```
 
-The installer selects the version for your Mac, verifies the download checksum, and installs the app into *Applications*. The official Mac app includes FFmpeg, ffprobe, and Deno, so Homebrew and separate helper-tool installs are not required.
+The installer selects the latest Apple Silicon build or the legacy v1.0.0 Intel build, verifies the download checksum, and installs the app into *Applications*. Newer releases support Apple Silicon only. The official Mac app includes FFmpeg, ffprobe, and Deno, so Homebrew and separate helper-tool installs are not required.
 
 ### Easy Linux AppImage install
 
@@ -100,7 +100,7 @@ If FUSE is unavailable, extract the AppImage with `--appimage-extract` and run `
 
 ## Updates
 
-The app checks for a newer stable release when it starts. For supported official builds, it downloads the matching artifact in the background, verifies it against the release's SHA-256 checksum, and asks before installing and restarting. Windows installer and portable builds, macOS Apple Silicon and Intel app builds, and Linux AppImages can update and restart from the app.
+The app checks for a newer stable release when it starts. For supported official builds, it downloads the matching artifact in the background, verifies it against the release's SHA-256 checksum, and asks before installing and restarting. Windows installer and portable builds, macOS Apple Silicon builds, and Linux AppImages can update and restart from the app. Intel Mac users remain on the legacy v1.0.0 build; no newer Intel builds are published.
 
 Linux `.deb` and `.rpm` installations open the matching package download; apply that update with your system's package manager. Running from source or another unsupported installation opens the Releases page so you can update manually.
 

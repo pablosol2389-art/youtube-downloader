@@ -49,16 +49,8 @@ jobs:
           if-no-files-found: error
 
   macos:
-    name: Build macOS ${{ matrix.arch }} installer
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: arm64
-            runner: macos-15
-          - arch: intel
-            runner: macos-15-intel
-    runs-on: ${{ matrix.runner }}
+    name: Build macOS Apple Silicon installer
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -78,17 +70,17 @@ jobs:
           app="dist/YouTubeDownloader.app"
           test -d "$app"
           tools="$RUNNER_TEMP/mac-tools"
-          bash scripts/build_macos_tools.sh "${{ matrix.arch }}" "$tools"
+          bash scripts/build_macos_tools.sh arm64 "$tools"
           cp "$tools/ffmpeg" "$tools/ffprobe" "$tools/deno" "$app/Contents/MacOS/"
           cp "$tools"/libmp3lame*.dylib "$app/Contents/MacOS/"
           mkdir -p "$app/Contents/Resources/ThirdPartyLicenses"
           cp "$tools"/licenses/* "$app/Contents/Resources/ThirdPartyLicenses/"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.zip"
-          hdiutil create -volname "YouTube Downloader" -srcfolder "$app" -ov -format UDZO "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.dmg"
-          shasum -a 256 "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.zip" > "release-assets/YouTubeDownloader-macOS-${{ matrix.arch }}.zip.sha256"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "release-assets/YouTubeDownloader-macOS-arm64.zip"
+          hdiutil create -volname "YouTube Downloader" -srcfolder "$app" -ov -format UDZO "release-assets/YouTubeDownloader-macOS-arm64.dmg"
+          shasum -a 256 "release-assets/YouTubeDownloader-macOS-arm64.zip" > "release-assets/YouTubeDownloader-macOS-arm64.zip.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: macos-${{ matrix.arch }}-assets
+          name: macos-arm64-assets
           path: release-assets/*
           if-no-files-found: error
 
