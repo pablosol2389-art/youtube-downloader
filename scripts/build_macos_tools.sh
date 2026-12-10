@@ -56,6 +56,8 @@ download_verified \
   "https://downloads.sourceforge.net/project/lame/lame/$LAME_VERSION/lame-$LAME_VERSION.tar.gz" \
   "$LAME_ARCHIVE" "$LAME_SHA256"
 tar -xzf "$LAME_ARCHIVE" -C "$WORK"
+sed '/^lame_init_old$/d' "$WORK/lame-$LAME_VERSION/include/libmp3lame.sym" > "$WORK/libmp3lame.sym"
+mv "$WORK/libmp3lame.sym" "$WORK/lame-$LAME_VERSION/include/libmp3lame.sym"
 
 (
   cd "$WORK/lame-$LAME_VERSION"
