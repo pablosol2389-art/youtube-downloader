@@ -23,7 +23,9 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = "0.0.0"
+import update_manager
+
+APP_VERSION = "1.1.0"
 GITHUB_REPO = "pablosol2389-art/youtube-downloader"
 
 try:
@@ -359,6 +361,7 @@ class App:
         self.root = root
         self.q = queue.Queue()
         self.busy = False
+        self.pending_update = None
 
         self.url = tk.StringVar()
         self.kind = tk.StringVar(value="mp4")
@@ -374,11 +377,70 @@ class App:
         self._on_kind_change()
         self.url_entry.focus_set()
         self.root.after(100, self._poll)
+        threading.Thread(target=self._check_for_updates, daemon=True).start()
 
         if not ffmpeg_available():
             self.status.set("FFmpeg not found. Click Download for installation instructions.")
         elif not deno_available():
             self.status.set("Deno not found. Click Download for installation instructions.")
+
+    def _check_for_updates(self):
+        try:
+            info = update_manager.check_for_update(APP_VERSION, GITHUB_REPO)
+        except update_manager.UpdateError as exc:
+            self.q.put(("update_check_error", str(exc)))
+            return
+        if info:
+            self.q.put(("update_available", info))
+
+    def _offer_update(self, info):
+        if info.manual:
+            if info.install_type in ("linux_deb", "linux_rpm"):
+                if info.asset_url:
+                    message = (
+                        f"Version {info.version} is available. This app was installed as a Linux package, "
+                        "so it must be updated through your package manager. Open the matching package download?"
+                    )
+                else:
+                    message = (
+                        f"Version {info.version} is available. This app was installed as a Linux package; "
+                        "open the release page to look for a matching package?"
+                    )
+            else:
+                message = (
+                    f"Version {info.version} is available, but a matching automatic update isn't available "
+                    "for this installation. Open the GitHub release page?"
+                )
+            if messagebox.askyesno("Update available", message):
+                update_manager.open_manual_update(info)
+            return False
+
+    def _offer_install(self, info, artifact):
+        if messagebox.askyesno(
+            "Update ready",
+            f"YouTube Downloader {info.version} has been downloaded and verified. Install it and restart now?",
+        ):
+            try:
+                update_manager.start_update(artifact, info)
+            except (update_manager.UpdateError, OSError) as exc:
+                update_manager.discard_update(artifact)
+                self.status.set("Couldn't start the update.")
+                messagebox.showerror("Update failed", str(exc))
+            else:
+                self.root.destroy()
+                return True
+        else:
+            update_manager.discard_update(artifact)
+            self.status.set("Update declined. It will be offered again next time you open the app.")
+        return False
+
+    def _download_update(self, info):
+        try:
+            artifact = update_manager.download_verified(info)
+        except (update_manager.UpdateError, OSError) as exc:
+            self.q.put(("update_error", str(exc)))
+            return
+        self.q.put(("update_ready", artifact, info))
 
     # ---- layout ----------------------------------------------------------- #
 
@@ -550,8 +612,29 @@ class App:
                     self._finish(msg[1], ok=True)
                 elif tag == "error":
                     self._finish(msg[1], ok=False)
+                elif tag == "update_check_error":
+                    self.status.set(f"Couldn't check for updates: {msg[1]}")
+                elif tag == "update_available":
+                    info = msg[1]
+                    if info.manual:
+                        self._offer_update(info)
+                    else:
+                        self.status.set(f"Downloading and verifying version {info.version}…")
+                        threading.Thread(target=self._download_update, args=(info,), daemon=True).start()
+                elif tag == "update_error":
+                    self.status.set("Update failed.")
+                    messagebox.showerror("Update failed", msg[1])
+                elif tag == "update_ready":
+                    self.pending_update = (msg[1], msg[2])
+                    if self.busy:
+                        self.status.set("Update ready. Finish the current download to install it.")
         except queue.Empty:
             pass
+        if self.pending_update and not self.busy:
+            artifact, info = self.pending_update
+            self.pending_update = None
+            if self._offer_install(info, artifact):
+                return
         self.root.after(100, self._poll)
 
 

@@ -100,7 +100,9 @@ If FUSE is unavailable, extract the AppImage with `--appimage-extract` and run `
 
 ## Updates
 
-There is no in-app updater yet. To update, download the latest installer from the [Releases page](https://github.com/pablosol2389-art/youtube-downloader/releases/latest) and run it. macOS downloads from the Terminal installer are checked against a SHA-256 checksum.
+The app checks for a newer stable release when it starts. For supported official builds, it downloads the matching artifact in the background, verifies it against the release's SHA-256 checksum, and asks before installing and restarting. Windows installer and portable builds, macOS Apple Silicon and Intel app builds, and Linux AppImages can update and restart from the app.
+
+Linux `.deb` and `.rpm` installations open the matching package download; apply that update with your system's package manager. Running from source or another unsupported installation opens the Releases page so you can update manually.
 
 ## Troubleshooting
 
