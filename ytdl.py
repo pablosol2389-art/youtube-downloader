@@ -25,7 +25,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import update_manager
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.2"
 GITHUB_REPO = "pablosol2389-art/youtube-downloader"
 
 try:
@@ -492,6 +492,9 @@ class App:
         self.open_btn = ttk.Button(f, text="Open folder", command=self._open_folder)
         self.open_btn.grid(row=9, column=0, columnspan=3, sticky="w", pady=(8, 0))
         self.open_btn.grid_remove()
+
+        ttk.Label(f, text=f"Version {APP_VERSION}", foreground="#666").grid(
+            row=10, column=0, columnspan=3, sticky="e", pady=(4, 0))
 
     # ---- small handlers --------------------------------------------------- #
 
