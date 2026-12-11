@@ -25,7 +25,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import update_manager
 
-APP_VERSION = "1.1.2"
+APP_VERSION = "1.1.3"
 GITHUB_REPO = "pablosol2389-art/youtube-downloader"
 
 try:
@@ -371,6 +371,7 @@ class App:
         self.folder = tk.StringVar(value=str(Path.home() / "Downloads"))
         self.playlist = tk.BooleanVar(value=False)
         self.status = tk.StringVar(value="Paste a YouTube link to get started.")
+        self.version_text = tk.StringVar(value=f"Installed {APP_VERSION} · Latest: checking")
 
         root.title("YouTube Downloader")
         root.resizable(False, False)
@@ -388,12 +389,13 @@ class App:
 
     def _check_for_updates(self):
         try:
-            info = update_manager.check_for_update(APP_VERSION, GITHUB_REPO)
+            result = update_manager.check_for_release(APP_VERSION, GITHUB_REPO)
         except update_manager.UpdateError as exc:
             self.q.put(("update_check_error", str(exc)))
             return
-        if info:
-            self.q.put(("update_available", info))
+        self.q.put(("latest_version", result.latest_version))
+        if result.update:
+            self.q.put(("update_available", result.update))
 
     def _offer_update(self, info):
         if info.manual:
@@ -422,23 +424,36 @@ class App:
             "Update ready",
             f"YouTube Downloader {info.version} has been downloaded and verified. Install it and restart now?",
         ):
-            try:
-                update_manager.start_update(artifact, info)
-            except (update_manager.UpdateError, OSError) as exc:
-                update_manager.discard_update(artifact)
-                self.status.set("Couldn't start the update.")
-                messagebox.showerror("Update failed", str(exc))
-            else:
-                self.root.destroy()
-                return True
+            self.go_btn.config(state="disabled")
+            self._bar_indeterminate()
+            self.status.set(f"Preparing the updater for version {info.version}…")
+            threading.Thread(
+                target=self._start_update,
+                args=(artifact, info),
+                daemon=True,
+            ).start()
         else:
             update_manager.discard_update(artifact)
             self.status.set("Update declined. It will be offered again next time you open the app.")
         return False
 
+    def _start_update(self, artifact, info):
+        try:
+            update_manager.start_update(artifact, info)
+        except (update_manager.UpdateError, OSError) as exc:
+            self.q.put(("update_start_error", artifact, str(exc)))
+        else:
+            self.q.put(("update_started",))
+
     def _download_update(self, info):
         try:
-            artifact = update_manager.download_verified(info)
+            artifact = update_manager.download_verified(
+                info,
+                progress=lambda downloaded, total: self.q.put(
+                    ("update_progress", downloaded, total, info.version)
+                ),
+                status=lambda text: self.q.put(("update_status", text)),
+            )
         except (update_manager.UpdateError, OSError) as exc:
             self.q.put(("update_error", str(exc)))
             return
@@ -493,7 +508,7 @@ class App:
         self.open_btn.grid(row=9, column=0, columnspan=3, sticky="w", pady=(8, 0))
         self.open_btn.grid_remove()
 
-        ttk.Label(f, text=f"Version {APP_VERSION}", foreground="#666").grid(
+        ttk.Label(f, textvariable=self.version_text, foreground="#666").grid(
             row=10, column=0, columnspan=3, sticky="e", pady=(4, 0))
 
     # ---- small handlers --------------------------------------------------- #
@@ -618,21 +633,55 @@ class App:
                 elif tag == "error":
                     self._finish(msg[1], ok=False)
                 elif tag == "update_check_error":
+                    self.version_text.set(f"Installed {APP_VERSION} · Latest unavailable")
                     self.status.set(f"Couldn't check for updates: {msg[1]}")
+                elif tag == "latest_version":
+                    self.version_text.set(f"Installed {APP_VERSION} · Latest {msg[1]}")
                 elif tag == "update_available":
                     info = msg[1]
                     if info.manual:
                         self._offer_update(info)
                     else:
-                        self.status.set(f"Downloading and verifying version {info.version}…")
+                        if not self.busy:
+                            self.status.set(f"Downloading and verifying version {info.version}…")
+                            self._bar_indeterminate()
                         threading.Thread(target=self._download_update, args=(info,), daemon=True).start()
+                elif tag == "update_progress":
+                    _, downloaded, total, version = msg
+                    if not self.busy:
+                        if total:
+                            self._bar_determinate(downloaded * 100 / total)
+                            self.status.set(
+                                f"Downloading version {version}… "
+                                f"{self._format_bytes(downloaded)} / {self._format_bytes(total)}"
+                            )
+                        else:
+                            self._bar_indeterminate()
+                            self.status.set(
+                                f"Downloading version {version}… {self._format_bytes(downloaded)} received"
+                            )
+                elif tag == "update_status":
+                    if not self.busy:
+                        self.status.set(msg[1])
                 elif tag == "update_error":
                     self.status.set("Update failed.")
                     messagebox.showerror("Update failed", msg[1])
+                elif tag == "update_start_error":
+                    _, artifact, error = msg
+                    self.go_btn.config(state="normal")
+                    self._bar_determinate(0)
+                    update_manager.discard_update(artifact)
+                    self.status.set("Couldn't start the update.")
+                    messagebox.showerror("Update failed", error)
+                elif tag == "update_started":
+                    self.root.destroy()
+                    return
                 elif tag == "update_ready":
                     self.pending_update = (msg[1], msg[2])
                     if self.busy:
                         self.status.set("Update ready. Finish the current download to install it.")
+                    else:
+                        self._bar_determinate(100)
         except queue.Empty:
             pass
         if self.pending_update and not self.busy:
@@ -641,6 +690,14 @@ class App:
             if self._offer_install(info, artifact):
                 return
         self.root.after(100, self._poll)
+
+    @staticmethod
+    def _format_bytes(value):
+        size = float(value)
+        for unit in ("B", "KB", "MB", "GB"):
+            if size < 1024 or unit == "GB":
+                return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+            size /= 1024
 
 
 def run_check():
@@ -656,6 +713,12 @@ def main():
     if "--check" in sys.argv:
         sys.exit(run_check())
 
+    if "--update-helper" in sys.argv:
+        index = sys.argv.index("--update-helper")
+        if index + 1 >= len(sys.argv):
+            raise SystemExit("Missing update helper settings.")
+        sys.exit(update_manager.run_update_helper(sys.argv[index + 1]))
+
     if sys.platform == "win32":
         try:  # crisp text on high-DPI screens
             from ctypes import windll
@@ -665,6 +728,15 @@ def main():
 
     root = tk.Tk()
     App(root)
+    helper_dir = os.environ.pop("YOUTUBE_DOWNLOADER_HELPER_DIR", None)
+    startup_marker = os.environ.pop("YOUTUBE_DOWNLOADER_STARTUP_MARKER", None)
+    if helper_dir:
+        root.after(
+            10000,
+            lambda path=Path(helper_dir): shutil.rmtree(path, ignore_errors=True),
+        )
+    if startup_marker:
+        Path(startup_marker).write_text("started", encoding="utf-8")
     root.mainloop()
 
 

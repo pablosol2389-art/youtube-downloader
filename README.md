@@ -100,7 +100,7 @@ If FUSE is unavailable, extract the AppImage with `--appimage-extract` and run `
 
 ## Updates
 
-The app checks for a newer stable release when it starts. For supported official builds, it downloads the matching artifact in the background, verifies it against the release's SHA-256 checksum, and asks before installing and restarting. Windows installer and portable builds, macOS Apple Silicon builds, and Linux AppImages can update and restart from the app. Intel Mac users remain on the legacy v1.0.0 build; no newer Intel builds are published.
+The app shows its installed version and the latest GitHub release version when it starts. For supported official builds, it downloads the matching artifact in the background, verifies it against the release's SHA-256 checksum, and asks before installing and restarting. Download progress appears in the app, and a separate progress window stays visible while Windows installer/portable, macOS Apple Silicon, and Linux AppImage updates install and relaunch. Intel Mac users remain on the legacy v1.0.0 build; no newer Intel builds are published.
 
 Linux `.deb` and `.rpm` installations open the matching package download; apply that update with your system's package manager. Running from source or another unsupported installation opens the Releases page so you can update manually.
 
