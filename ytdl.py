@@ -292,6 +292,8 @@ def build_options(kind, quality_label, folder, playlist, q):
     if not playlist:
         # If the link itself is a playlist page, only grab the first video.
         opts["playlist_items"] = "1"
+    else:
+        opts["ignoreerrors"] = True
 
     if kind == "mp3":
         opts["format"] = "bestaudio/best"
